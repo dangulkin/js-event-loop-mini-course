@@ -1,0 +1,26 @@
+{
+  "name": "js-event-loop-mini-course",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "react": "^19.2.3",
+    "zustand": "^5.0.9",
+    "@tailwindcss/typography": "^0.5.19",
+    "astro": "^5.16.6",
+    "@astrojs/tailwind": "^6.0.2",
+    "@astrojs/react": "^4.4.2",
+    "@astrojs/mdx": "^4.3.13"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "JS Event Loop Mini-Course",
+  "description": "An interactive, static mini-course exploring the JavaScript Event Loop with live code sandboxes, quizzes, and visualizers built with Astro, React, and Tailwind CSS.",
+  "requestFramePermissions": []
+}
