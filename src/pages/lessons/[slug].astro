@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getCollection, render } from 'astro:content';
+import { getCollection, render, type CollectionEntry } from 'astro:content';
 
 export async function getStaticPaths() {
 	const lessons = await getCollection('lessons');
@@ -8,6 +8,10 @@ export async function getStaticPaths() {
 		params: { slug: lesson.slug },
 		props: { lesson },
 	}));
+}
+
+interface Props {
+	lesson: CollectionEntry<'lessons'>;
 }
 
 const { lesson } = Astro.props;
