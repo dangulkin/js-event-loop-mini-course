@@ -1,0 +1,110 @@
+---
+title: 'Tasks (macrotasks): timers'
+description: 'How setTimeout interacts with the event loop.'
+order: 2
+slug: 'tasks-timers'
+durationMinutes: 15
+---
+
+import Quiz from '../../components/course/Quiz';
+import PredictOutput from '../../components/course/PredictOutput';
+import EventLoopStepper from '../../components/course/EventLoopStepper';
+
+## From Stack to Queue
+
+In **Lesson 1**, you saw how the call stack runs synchronous code line-by-line using the **LIFO** principle. Now, we enter the world of asynchronous JavaScript.
+
+Because JavaScript is **single-threaded**, it can only do one thing at a time. This means timers like `setTimeout` never "interrupt" your code while it is running. Instead, they must wait in a specialized line called the **Task Queue**.
+
+### What is the Task Queue?
+
+A **Task** (also known as a **macrotask**) is a unit of work that the JavaScript engine schedules to run at a later time.
+
+1. **The Hand-off**: When you call `setTimeout(fn, 100)`, the browser's timer system starts counting in the background.
+2. **The Waiting Room**: Once the time is up, the browser doesn't push `fn` onto the stack immediately. It pushes it into the **Task Queue**.
+3. **The Entrance Fee**: A task can only move from the queue into the **Call Stack** when the stack is **completely empty**.
+
+> **The Rule:** Synchronous code on the stack always has priority. Timers wait for the "Global Execution Context" to finish.
+
+### The Event Loop Logic
+
+You can think of the **Event Loop** as a non-stop loop that repeatedly performs the following checks:
+
+1.  **Is the Call Stack empty?** If yes...
+2.  **Are there any Microtasks?** (We'll cover these in the next lesson). If no...
+3.  **Is there a Task in the Task Queue?** If yes, take the oldest task and run it.
+
+### Visualizing the Loop
+
+Let's see how this works in practice with a `setTimeout(..., 0)`.
+
+```javascript
+console.log('start');
+
+setTimeout(() => {
+	console.log('timeout');
+}, 0);
+
+console.log('end');
+```
+
+Use the visualizer below to step through this code. Notice how the `timeout` callback is moved to the **Task Queue** and waits there until the main script is finished.
+
+<EventLoopStepper client:visible scenarioId='S1' />
+
+---
+
+### Challenge 1: The Zero Delay
+
+Even with `0ms` delay, the timer callback cannot run until the stack is empty. This is a classic interview question!
+
+<PredictOutput
+	client:load
+	id='P3'
+	lessonSlug='tasks-timers'
+	code={`setTimeout(() => console.log("A"), 0);
+console.log("B");
+setTimeout(() => console.log("C"), 0);
+console.log("D");`}
+	expectedOutput={['B', 'D', 'A', 'C']}
+	explanation='Even with 0ms, setTimeout is an asynchronous API. 
+	
+Step 1: Two timers are scheduled (A then C).
+Step 2: **"B"** and **"D"** log synchronously as the script runs top-to-bottom.
+Step 3: Now the script is done and the stack is empty.
+Step 4: The Event Loop pulls callbacks from the Task Queue in FIFO order: first **"A"**, then **"C"**.'
+/>
+
+### Knowledge Check
+
+<Quiz
+	client:load
+	id='Q2'
+	lessonSlug='tasks-timers'
+	question='What does `setTimeout(fn, 0)` guarantee?'
+	options={[
+		'fn runs after at least 0ms, scheduled as a later task after the current script and pending microtasks',
+		'fn runs immediately after the current line, even if other synchronous code is still running',
+		'fn interrupts the current function to ensure timing accuracy',
+	]}
+	correctIndex={0}
+	explanation='setTimeout schedules fn as a macrotask. It can only run after the current synchronous script finishes and the call stack is idle.'
+/>
+
+### Challenge 2: Multiple Timers
+
+<PredictOutput
+	client:load
+	id='P4'
+	lessonSlug='tasks-timers'
+	code={`setTimeout(() => console.log("C"), 0);
+setTimeout(() => console.log("A"), 0);
+console.log("B");`}
+	expectedOutput={['B', 'C', 'A']}
+	hint='Timers are processed in the order they were added to the queue.'
+	explanation='1. Both timers enter the Task Queue in order: [C, A].
+2. **"B"** logs synchronously immediately.
+3. Once the stack is empty, the Event Loop processes the queue: "C" first, then "A".'
+/>
+
+> **Note on Microtasks:** Promise callbacks (like `.then`) are **microtasks**, not tasks. They live in a separate "Priority Queue" that the event loop checks **before** the Task Queue. We will master this distinction in the next lesson!

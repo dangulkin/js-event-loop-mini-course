@@ -1,56 +1,97 @@
+# JS Event Loop Mini-Course (MVP)
 
-# JS Event Loop Mini-Course
-
-An interactive, static mini-course built with **Astro**, **React**, **Zustand**, and **Tailwind CSS**.
+A specialized interactive course to master the JavaScript Event Loop, Call Stack, Microtasks, and Macrotasks. Built with Astro, React, Tailwind, and Zustand.
 
 ## Features
-- **Static Site Generation (SSG)**: Fast and SEO-friendly.
-- **Interactive Islands**: 
-  - `Quiz`: Multiple-choice with instant feedback.
-  - `PredictOutput`: Code challenge widget.
-  - `JSSandbox`: Safe, client-side JS execution with console output.
-  - `EventLoopStepper`: Visualizer for queue priorities.
-- **Persistent Progress**: Saved to `localStorage` using Zustand.
-- **MDX Powered**: Lessons are written in Markdown with embedded React components.
 
-## Getting Started
+- **Interactive Lessons**: 5 core lessons covering everything from synchronous code to complex nested promises/timers.
+- **Visualizers**:
+  - `EventLoopStepper`: Step-by-step visualization of the Call Stack, Microtask Queue, and Task Queue.
+  - `JSSandbox`: Safe executed environment to run your own experiments.
+- **Challenges**:
+  - `PredictOutput`: Test your intuition by predicting console logs.
+  - `Quiz`: Conceptual multiple-choice questions.
+- **Persistence**: Progress is saved automatically to `localStorage`.
+- **Modern UI**: Dark mode, glassmorphism, and responsive design.
 
-1.  **Install dependencies**:
-    ```bash
-    npm install
-    ```
+## Installation & Run
 
-2.  **Run development server**:
-    ```bash
-    npm run dev
-    ```
+1. **Clone the repository**
 
-3.  **Build for production**:
-    ```bash
-    npm run build
-    ```
+   ```bash
+   git clone <repo-url>
+   cd js-event-loop-mini-course
+   ```
 
-## Adding a New Lesson
+2. **Install dependencies**
 
-1.  Create a new `.mdx` file in `src/content/lessons/`.
-2.  Add frontmatter:
-    ```markdown
-    ---
-    title: "Lesson Title"
-    description: "Brief summary"
-    order: 4
-    durationMinutes: 5
-    ---
-    ```
-3.  Write your content using Markdown and import components like:
-    ```tsx
-    import { JSSandbox } from '../../components/course/JSSandbox';
-    <JSSandbox lessonSlug="my-new-lesson" />
-    ```
+   ```bash
+   npm install
+   ```
 
-## Technology Stack
-- **Framework**: Astro 4+
-- **UI Library**: React 18
-- **Styling**: Tailwind CSS + Custom shadcn-like components
-- **State Management**: Zustand (with Persist middleware)
-- **Content**: Astro Content Collections (MDX)
+3. **Run development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open `http://localhost:4321`
+
+4. **Build for production**
+   ```bash
+   npm run build
+   ```
+
+## Development Guide
+
+### Adding a New Lesson
+
+1. Create a new MDX file in `src/content/lessons/`.
+2. Add frontmatter:
+   ```yaml
+   ---
+   title: 'New Lesson'
+   description: 'Description...'
+   order: 6
+   slug: 'new-lesson'
+   durationMinutes: 10
+   ---
+   ```
+3. Import and use interactive components (`Quiz`, `PredictOutput`, etc.).
+
+### Adding Tasks to the Bank
+
+1. Open `src/data/taskBank.ts`.
+2. Add a new entry to `PREDICT_TASKS` or `QUIZZES`.
+   ```ts
+   {
+     id: "P11",
+     lessonSlug: "new-lesson",
+     code: "...",
+     expectedOutput: ["..."],
+     explanation: "..."
+   }
+   ```
+3. Use `<PredictOutput id="P11" ... />` in your MDX file.
+
+### State Management
+
+State is handled by Zustand in `src/stores/courseStore.ts`. It uses `persist` middleware to save:
+
+- Completed lessons
+- Quiz results
+- Prediction attempts
+- Sandbox code snippets
+
+Access it anywhere in React components:
+
+```tsx
+const { saveQuizResult } = useCourseStore();
+```
+
+## Tech Stack
+
+- **Framework**: Astro 5 (Static Site Generation)
+- **UI**: React 19, TailwindCSS, Framer Motion
+- **State**: Zustand
+- **Content**: MDX + Content Collections

@@ -1,75 +1,59 @@
-
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-
-interface QuizResult {
-  answered: boolean;
-  correct: boolean;
-}
+import { persist } from 'zustand/middleware';
 
 interface CourseState {
-  completedLessons: Record<string, boolean>;
-  quizResults: Record<string, Record<string, QuizResult>>;
-  predictOutputAttempts: Record<string, Record<string, { attempts: number; solved: boolean }>>;
-  sandboxCodeByLesson: Record<string, string>;
-  
-  // Actions
-  completeLesson: (slug: string) => void;
-  setQuizResult: (lessonSlug: string, questionId: string, result: QuizResult) => void;
-  recordPredictAttempt: (lessonSlug: string, taskId: string, correct: boolean) => void;
-  saveSandboxCode: (lessonSlug: string, code: string) => void;
+	completedLessons: Record<string, boolean>;
+	quizResults: Record<string, { answered: boolean; correct: boolean }>;
+	predictResults: Record<string, { attempts: number; correct: boolean }>;
+	sandboxCodeByLesson: Record<string, string>;
+
+	markLessonComplete: (lessonId: string) => void;
+	saveQuizResult: (quizId: string, result: { answered: boolean; correct: boolean }) => void;
+	savePredictResult: (predictId: string, result: { attempts: number; correct: boolean }) => void;
+	saveSandboxCode: (lessonId: string, code: string) => void;
+	resetProgress: () => void;
 }
 
 export const useCourseStore = create<CourseState>()(
-  persist(
-    (set) => ({
-      completedLessons: {},
-      quizResults: {},
-      predictOutputAttempts: {},
-      sandboxCodeByLesson: {},
+	persist(
+		(set) => ({
+			completedLessons: {},
+			quizResults: {},
+			predictResults: {},
+			sandboxCodeByLesson: {},
 
-      completeLesson: (slug) => 
-        set((state) => ({
-          completedLessons: { ...state.completedLessons, [slug]: true }
-        })),
+			markLessonComplete: (lessonId) =>
+				set((state) => ({
+					completedLessons: { ...state.completedLessons, [lessonId]: true },
+				})),
 
-      setQuizResult: (lessonSlug, questionId, result) =>
-        set((state) => {
-          const lessonQuizzes = state.quizResults[lessonSlug] || {};
-          return {
-            quizResults: {
-              ...state.quizResults,
-              [lessonSlug]: { ...lessonQuizzes, [questionId]: result }
-            }
-          };
-        }),
+			saveQuizResult: (quizId, result) =>
+				set((state) => ({
+					quizResults: { ...state.quizResults, [quizId]: result },
+				})),
 
-      recordPredictAttempt: (lessonSlug, taskId, correct) =>
-        set((state) => {
-          const lessonTasks = state.predictOutputAttempts[lessonSlug] || {};
-          const current = lessonTasks[taskId] || { attempts: 0, solved: false };
-          return {
-            predictOutputAttempts: {
-              ...state.predictOutputAttempts,
-              [lessonSlug]: {
-                ...lessonTasks,
-                [taskId]: {
-                  attempts: current.attempts + 1,
-                  solved: current.solved || correct
-                }
-              }
-            }
-          };
-        }),
+			savePredictResult: (predictId, result) =>
+				set((state) => ({
+					predictResults: { ...state.predictResults, [predictId]: result },
+				})),
 
-      saveSandboxCode: (lessonSlug, code) =>
-        set((state) => ({
-          sandboxCodeByLesson: { ...state.sandboxCodeByLesson, [lessonSlug]: code }
-        })),
-    }),
-    {
-      name: 'event-loop-course-storage',
-      storage: createJSONStorage(() => localStorage),
-    }
-  )
+			saveSandboxCode: (lessonId, code) =>
+				set((state) => ({
+					sandboxCodeByLesson: {
+						...state.sandboxCodeByLesson,
+						[lessonId]: code,
+					},
+				})),
+
+			resetProgress: () => set({
+				completedLessons: {},
+				quizResults: {},
+				predictResults: {},
+				sandboxCodeByLesson: {}
+			})
+		}),
+		{
+			name: 'js-event-loop-course-storage',
+		}
+	)
 );

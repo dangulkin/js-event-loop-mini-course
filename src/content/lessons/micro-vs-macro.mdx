@@ -1,0 +1,129 @@
+---
+title: 'Microtasks vs Tasks: Mixed Ordering'
+description: 'Mastering the interaction between promises and timers.'
+order: 4
+slug: 'micro-vs-macro'
+durationMinutes: 20
+---
+
+import Quiz from '../../components/course/Quiz';
+import PredictOutput from '../../components/course/PredictOutput';
+import JSSandbox from '../../components/course/JSSandbox';
+import EventLoopStepper from '../../components/course/EventLoopStepper';
+
+## The Full Picture
+
+Now that you know **Tasks** (timers) from **Lesson 2** and **Microtasks** (promises) from **Lesson 3**, this lesson focuses on how they interact when mixed together.
+
+**The Golden Rule:** Microtasks first, then Tasks.
+
+To predict any execution order, use this 5-step algorithm (The Event Loop Cycle):
+
+1. **Run Current Script**: Execute synchronous code on the call stack (this is the current task).
+2. **Drain Microtasks**: Run ALL callbacks in the Microtask Queue until it is completely empty.
+3. **Optionally Render**: Update the UI (if necessary).
+4. **Take ONE Task**: Pick exactly one task (e.g., a timer callback) from the Task Queue and run it.
+5. **Repeat**: Go back to Step 2.
+
+---
+
+### Challenge 1: Who Wins?
+
+Let's see the battle between a `setTimeout` and a `Promise`.
+
+```javascript
+setTimeout(() => console.log('A'), 0);
+Promise.resolve().then(() => console.log('C'));
+console.log('B');
+```
+
+Use the visualizer below to see the priority in action.
+
+<EventLoopStepper client:load scenarioId='S3' />
+
+<PredictOutput
+	client:load
+	id='P7'
+	lessonSlug='micro-vs-macro'
+	code={`setTimeout(() => console.log("A"), 0);
+Promise.resolve().then(() => console.log("C"));
+console.log("B");`}
+	expectedOutput={['B', 'C', 'A']}
+	explanation='Step 1: **"B"** logs synchronously first.
+Step 2: **setTimeout** schedules a macrotask ("A").
+Step 3: **Promise.then** schedules a microtask ("C").
+Step 4: Once the stack is empty, the Event Loop checks microtasks first, so **"C"** is logged.
+Step 5: Only after the microtask queue is empty, the loop takes the next task and logs **"A"**.
+
+Expected output: **B, C, A**'
+/>
+
+---
+
+### Knowledge Check
+
+<Quiz
+	client:load
+	id='Q4'
+	lessonSlug='micro-vs-macro'
+	question='In our simplified browser model, which runs first after the current script finishes?'
+	options={[
+		'One timer callback',
+		'A render always happens first',
+		'All microtasks',
+	]}
+	correctIndex={2}
+	explanation='The Golden Rule: Microtasks (Promise.then, queueMicrotask) always run before macrotasks (setTimeout, setInterval) once the stack is empty.'
+/>
+
+---
+
+### Challenge 2: Nested Scheduling
+
+What happens when a task plans its own microtask?
+
+<PredictOutput client:load
+    id="P8"
+    lessonSlug="micro-vs-macro"
+    code={`setTimeout(() => {
+  console.log("A");
+  Promise.resolve().then(() => console.log("B"));
+}, 0);
+
+Promise.resolve().then(() => console.log("C"));
+
+console.log("D");`}
+expectedOutput={["D", "C", "A", "B"]}
+explanation='1. **"D"** (sync) runs first. 2. **"C"** is a microtask of the current turn, so it runs next. 3. The loop moves to tasks and runs **"A"**. 4. Inside "A", a new microtask **"B"** is scheduled. 5. **Crucially**, after "A" finishes, the Event Loop drains the Microtask Queue again before moving to any other tasks. Output: **D, C, A, B**'
+/>
+
+---
+
+### Experiment: Breaking the Logic
+
+Now it's your turn to be the architect. Use the Sandbox below to see if you can "break" the Event Loop logic.
+
+**Try these experiments:**
+
+- Create a chain of 3 `Promise.then` calls and see if a `setTimeout(..., 0)` can "sneak in" between them (Hint: it shouldn't!).
+- Schedule a `setTimeout` inside a `Promise.then`.
+- Compare `queueMicrotask(() => ...)` with `setTimeout(() => ..., 0)`.
+
+<JSSandbox
+	client:visible
+	lessonSlug='micro-vs-macro'
+	title='Event Loop Playground'
+	initialCode={`console.log('Start');
+
+setTimeout(() => {
+console.log('Task');
+}, 0);
+
+Promise.resolve().then(() => {
+console.log('Microtask 1');
+}).then(() => {
+console.log('Microtask 2');
+});
+
+console.log('End');`}
+/>

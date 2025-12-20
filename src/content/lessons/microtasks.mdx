@@ -1,0 +1,123 @@
+---
+title: 'Microtasks: promises'
+description: 'Why promises are faster than timers.'
+order: 3
+slug: 'microtasks'
+durationMinutes: 12
+---
+
+import Quiz from '../../components/course/Quiz';
+import PredictOutput from '../../components/course/PredictOutput';
+import EventLoopStepper from '../../components/course/EventLoopStepper';
+
+## The Priority Queue
+
+In **Lesson 1** you met the Call Stack and synchronous execution. In **Lesson 2** you saw how timers schedule asynchronous tasks. Now you will see **Microtasks** (sometimes called "Promise jobs"), which have a special status in the Event Loop.
+
+**The Golden Rule:** Microtasks run before tasks. After the current synchronous script finishes, the Event Loop drains the microtask queue completely before it even looks at the Task Queue.
+
+### What is a Microtask?
+
+A **microtask** is a small job scheduled to run right after the current synchronous script, before any timers or other tasks.
+
+- **The Trigger**: The most common microtasks are `Promise.then` callbacks and `queueMicrotask`.
+- **The Queue**: Microtasks go into the **Microtask Queue**, a separate line from the Task Queue used by timers.
+- **The Priority**: If both a microtask and a timer are ready at the same time, the microtask runs first because the microtask queue has higher priority than the task queue.
+- **The Drain**: Unlike the Task Queue (where the loop runs one task at a time), the Event Loop will not stop until the Microtask Queue is **empty**. If a microtask adds another microtask, that one runs too — in the same turn.
+
+### The Refined Event Loop Cycle
+
+You can think of the Event Loop cycle as a repeated 4-step process:
+
+1. **Run Current Script**: Execute synchronous code on the call stack.
+2. **Drain Microtasks**: Run ALL callbacks in the Microtask Queue.
+3. **Optionally Render**: Update the UI (if the browser deems it necessary).
+4. **Take Next Task**: Pick exactly one task (like a timer) from the Task Queue and run it.
+
+> **Note on Priorities:** The Event Loop is required to empty the microtask queue before running the next task.
+
+---
+
+### Visualizing Microtasks
+
+Let's see how the Microtask Queue works with a simple `Promise.resolve().then()`.
+
+```javascript
+console.log('start');
+
+Promise.resolve().then(() => {
+	console.log('p1');
+});
+
+console.log('end');
+```
+
+Use the visualizer below to step through the execution. Notice how the promise callback enters the **Microtask Queue** and waits for the Call Stack to be empty.
+
+<EventLoopStepper client:load scenarioId='S2' />
+
+---
+
+### Challenge 1: Promises vs. Sync
+
+Let's test the "After Sync" rule.
+
+<PredictOutput
+	client:load
+	id='P5'
+	lessonSlug='microtasks'
+	code={`Promise.resolve().then(() => console.log("A"));
+console.log("B");
+Promise.resolve().then(() => console.log("C"));`}
+	expectedOutput={['B', 'A', 'C']}
+	explanation='Step 1: Two microtasks are queued (A then C).
+Step 2: **"B"** logs synchronously first.
+Step 3: The stack is now empty. The Event Loop drains the Microtask Queue completely: **"A"** then **"C"**.'
+/>
+
+### Knowledge Check
+
+<Quiz
+	client:load
+	id='Q3'
+	lessonSlug='microtasks'
+	question='If a microtask schedules another microtask, when does the new microtask run?'
+	options={[
+		'In the next tick after timers',
+		'Only after a browser render',
+		'Immediately, as part of draining the microtask queue in the same turn before moving on',
+	]}
+	correctIndex={2}
+	explanation='The Event Loop will not move to the next task until the microtask queue is completely empty. This includes microtasks added while the queue is already draining.'
+/>
+
+<Quiz
+	client:load
+	id='Q1-promise'
+	lessonSlug='microtasks'
+	question='When does a Promise.then callback run relative to the current synchronous script?'
+	options={[
+		'After the current script finishes and the call stack is empty, via the microtask queue',
+		'Before the current script finishes',
+		'Simultaneously on a separate thread',
+	]}
+	correctIndex={0}
+	explanation='Promise handlers are microtasks. They wait in their own queue until the current synchronous script is fully finished and the stack is clear.'
+/>
+
+### Challenge 2: Chaining Promises
+
+What happens when functions are chained?
+
+<PredictOutput
+	client:load
+	id='P6'
+	lessonSlug='microtasks'
+	code={`Promise.resolve().then(() => console.log("B"));
+Promise.resolve().then(() => console.log("A"));
+console.log("C");`}
+	expectedOutput={['C', 'B', 'A']}
+	explanation='1. **"C"** logs synchronously first as it is not inside a promise handler.
+2. The Microtask Queue contains [B, A] in the order they were resolved.
+3. The Event Loop drains the Microtask Queue completely. Expected output: **C, B, A**'
+/>

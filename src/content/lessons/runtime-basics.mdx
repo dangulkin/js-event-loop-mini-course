@@ -1,0 +1,136 @@
+---
+title: 'Call stack & synchronous execution'
+description: 'Understand the single-threaded nature of JS and how the call stack works.'
+order: 1
+slug: 'runtime-basics'
+durationMinutes: 10
+---
+
+import Quiz from '../../components/course/Quiz';
+import PredictOutput from '../../components/course/PredictOutput';
+import EventLoopStepper from '../../components/course/EventLoopStepper';
+
+## Single Thread & The Stack
+
+JavaScript engines manage function execution using an **internal call stack**. Because JavaScript is single-threaded, the call stack defines the exact order in which functions run and finish.
+
+### Metaphor: A Stack of Plates
+
+Imagine JavaScript's work like washing a stack of plates. To wash a plate, you take the one from the **top** of the stack. If you decide to add a new plate to the stack, you also place it on the **top**.
+
+This principle is called **LIFO** (Last In, First Out). The plate that was added last is the first one to be processed.
+
+### How it looks in technical terms:
+
+1.  **The Foundation**: This is the **global execution context**. It is pushed onto the stack as soon as the script starts.
+2.  **Function Call**: When you call a function (e.g. `a()`), a new **stack frame** is pushed on top.
+3.  **Nested Call**: If `a()` calls `b()`, a new frame for `b()` is pushed even higher. JS focuses only on the top frame.
+4.  **Completion**: Once a function returns, its frame is "popped" off the stack, and execution resumes in the context below it.
+
+> **Note on Asynchrony:** Asynchronous tasks (like timers or Promises) are scheduled to run only **after** the current synchronous script finishes and the call stack is completely empty.
+
+### Visualizing the Stack
+
+Let's see how the stack grows and shrinks with nested function calls.
+
+```javascript
+function b() {
+	console.log('world');
+}
+
+function a() {
+	console.log('hello');
+	b();
+}
+
+a();
+```
+
+Use the visualizer below to step through this code. Watch how each function call adds a new layer to the stack and how they are removed in reverse order once finished.
+
+<EventLoopStepper client:load scenarioId='S0' />
+
+---
+
+### Challenge 1: Basic Flow
+
+Test your understanding of synchronous execution. Remember: JS never skips a line!
+
+<PredictOutput
+	client:load
+	id='P1'
+	lessonSlug='runtime-basics'
+	prompt='Mastering the Call Stack sequence.'
+	code={`function alpha() {
+  console.log("A");
+}
+
+function beta() {
+console.log("B");
+gamma();
+}
+
+function gamma() {
+console.log("C");
+}
+
+beta();
+alpha();`}
+expectedOutput={['B', 'C', 'A']}
+explanation='Step 1: **beta()** is called first. Step 2: Inside **beta()**, it logs "B" and then calls **gamma()**. Step 3: **gamma()** logs "C" and finishes. Step 4: **beta()** finishes. Step 5: Only now **alpha()** is called, which logs "A". Expected output: **B, C, A**'
+hint='Follow the execution flow! Which function is called first?'
+/>
+
+### Knowledge Check
+
+<Quiz
+	client:load
+	id='Q1'
+	lessonSlug='runtime-basics'
+	question='In what order are functions processed in the call stack?'
+	options={[
+		'LIFO (Last In, First Out)',
+		'FIFO (First In, First Out)',
+		'Synchronously in reverse alphabetical order',
+	]}
+	correctIndex={0}
+	explanation="The call stack is a LIFO structure. The last function 'pushed' onto the stack is the first one 'popped' off after it returns."
+/>
+
+<Quiz
+	client:load
+	id='Q1-bis'
+	lessonSlug='runtime-basics'
+	question='What is the very first thing pushed onto the call stack when a script starts?'
+	options={[
+		'An empty array',
+		'The first function call',
+		'The Global Execution Context',
+	]}
+	correctIndex={2}
+	explanation='Even before any functions are called, the JavaScript engine creates a Global Execution Context and pushes it onto the stack.'
+/>
+
+### Challenge 2: IIFE
+
+An **IIFE** (Immediately Invoked Function Expression) is just a function that runs as soon as it is defined.
+
+<PredictOutput
+	client:load
+	id='P2'
+	lessonSlug='runtime-basics'
+	code={`function late() {
+  console.log("A");
+}
+
+console.log("B");
+
+(function() {
+console.log("C");
+late();
+})();
+
+console.log("D");`}
+expectedOutput={['B', 'C', 'A', 'D']}
+explanation='1. **"B"** logs first (sync). 2. The IIFE executes immediately, logging **"C"**. 3. Inside the IIFE, **late()** is called and pushed onto the stack, logging **"A"**. 4. Finally, the last sync log **"D"** runs.'
+/>

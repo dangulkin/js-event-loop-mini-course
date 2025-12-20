@@ -1,0 +1,95 @@
+---
+title: 'Practice Set: Interview Style'
+description: 'Test your knowledge with complex nested scenarios.'
+order: 5
+slug: 'practice-pack'
+durationMinutes: 20
+---
+
+import Quiz from '../../components/course/Quiz';
+import PredictOutput from '../../components/course/PredictOutput';
+import EventLoopStepper from '../../components/course/EventLoopStepper';
+
+## Final Boss
+
+Real-world interviews often use code like this to test deep understanding. These questions combine the call stack, microtasks, and tasks from **lessons 1–4**. Don't guess—trace the queues.
+
+### Visualizing Nested Chains
+
+Let's see how nested microtasks behave when mixed with multiple tasks.
+
+```javascript
+console.log('S');
+
+setTimeout(() => console.log('T1'), 0);
+setTimeout(() => console.log('T2'), 0);
+
+Promise.resolve().then(() => {
+	console.log('P1');
+	Promise.resolve().then(() => console.log('P3'));
+});
+
+Promise.resolve().then(() => console.log('P2'));
+
+console.log('E');
+```
+
+<EventLoopStepper client:visible scenarioId='S5' />
+
+### Challenge 1: The Chain
+
+<PredictOutput
+	client:load
+	id='P9'
+	lessonSlug='practice-pack'
+	code={`console.log("S");
+
+setTimeout(() => {
+console.log("T1");
+Promise.resolve().then(() => console.log("P3"));
+}, 0);
+
+Promise.resolve().then(() => {
+console.log("P1");
+setTimeout(() => console.log("T2"), 0);
+}).then(() => {
+console.log("P2");
+});
+
+console.log("E");`}
+expectedOutput={['S', 'E', 'P1', 'P2', 'T1', 'P3', 'T2']}
+explanation='Step 1: **"S"** and **"E"** log synchronously. Step 2: **T1** is queued in Task Queue, **P1** in Microtask Queue. Step 3: Run **P1**, which schedules **T2** (behind T1) and resolves its chain, scheduling **P2**. Step 4: Run **P2** (Microtask Queue must be empty). Step 5: Run **T1**. Inside T1, **P3** is scheduled. Step 6: Drain Microtasks immediately after T1 context finishes, logging **"P3"**. Step 7: Run **T2**. Expected output: **S, E, P1, P2, T1, P3, T2**'
+/>
+
+### Knowledge Check
+
+<Quiz
+	client:load
+	id='Q5'
+	lessonSlug='practice-pack'
+	question='Best method to predict output order?'
+	options={[
+		'Mark synchronous logs first, then microtasks, then timers/tasks',
+		'Guess and run it',
+		'Assume timers always win',
+	]}
+	correctIndex={0}
+	explanation='Systematic reasoning based on queues: current code → microtasks → timers. This repeats for each task.'
+/>
+
+### Challenge 2: Delayed Scheduling
+
+<PredictOutput client:load
+    id="P10"
+    lessonSlug="practice-pack"
+    code={`setTimeout(() => console.log("T"), 0);
+
+Promise.resolve().then(() => {
+console.log("P1");
+setTimeout(() => console.log("T2"), 0);
+});
+
+console.log("S");`}
+expectedOutput={["S", "P1", "T", "T2"]}
+explanation='1. **"S"** logs first (synchronous). 2. **P1** runs next (microtask queue drains before tasks). 3. **T2** is scheduled inside P1, so it enters the Task Queue _behind_ the existing task **T**. 4. The loop runs **T**, then **T2**. Expected output: **S, P1, T, T2**'
+/>
